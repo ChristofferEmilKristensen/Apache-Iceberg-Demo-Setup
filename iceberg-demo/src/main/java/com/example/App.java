@@ -1,6 +1,7 @@
 package com.example;
 
 import java.io.IOException;
+import java.util.Spliterator;
 
 import org.apache.hadoop.conf.Configuration;
 import org.apache.iceberg.hadoop.HadoopCatalog;
@@ -14,6 +15,7 @@ import org.apache.iceberg.TableScan;
 import org.apache.iceberg.data.Record;
 
 import org.apache.iceberg.TableScan;
+import org.apache.iceberg.expressions.Expression;
 import org.apache.iceberg.expressions.Expressions;
 import org.apache.iceberg.data.Record;
 import org.apache.iceberg.data.parquet.GenericParquetReaders;
@@ -34,6 +36,19 @@ public class App
 
                 return catalog;
     }
+
+    private static void loadCatalogWithExpression(org.apache.iceberg.Table table, Expression filter) throws IOException {
+        
+        try (
+            CloseableIterable<Record> filtered = IcebergGenerics.read(table)
+            .where(filter)
+            .build()) {
+                for (Record r : filtered) {
+                System.out.println(r);
+            }
+            }
+    }
+
     public static void main( String[] args ) throws IOException
     {
         //iceberg query
@@ -44,10 +59,12 @@ public class App
         Table table = catalog.loadTable(tableId);
 
         TableScan scan = table.newScan();
+
         try (CloseableIterable<Record> records = IcebergGenerics.read(table).build()) {
             long count = records.spliterator().getExactSizeIfKnown();
             System.out.println("Unfiltered count: " + count);
         }
+
 
           // Filtered scan: tip_amount > 10
         try (CloseableIterable<Record> filtered = IcebergGenerics.read(table)
